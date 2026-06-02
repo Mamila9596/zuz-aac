@@ -1,0 +1,750 @@
+<!--
+    ============================================================
+    Zuzanna – AAC Communication App
+    ============================================================
+    This is a self-contained single HTML file.
+
+    HOW TO USE:
+    - Save this file as index.html
+    - Open it directly in any modern browser (Chrome, Firefox, Edge, Safari)
+    - No build step required
+    - No server required
+    - Just double-click the file!
+
+    EXTERNAL DEPENDENCIES (internet connection required):
+    - ARASAAC API (pictogram search): https://api.arasaac.org
+    - ARASAAC static images: https://static.arasaac.org
+    - Google Fonts (Nunito): https://fonts.googleapis.com
+    - Tailwind CSS CDN: https://cdn.tailwindcss.com
+
+    CORS PROXY NOTE:
+    API calls are currently routed through https://api.allorigins.win/raw
+    to avoid CSP/CORS errors in sandboxed environments.
+
+    API calls go directly to https://api.arasaac.org — no proxy needed.
+    If you open this file locally (file://) the browser may block the request
+    due to CORS; host on GitHub Pages or any web server to avoid this.
+
+    Pictograms © ARASAAC – Gobierno de Aragón (CC BY-NC-SA 4.0)
+    https://arasaac.org
+    ============================================================
+-->
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zuzanna – AAC</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+        body { font-family: 'Nunito', sans-serif; }
+        .pill-btn { transition: all 0.18s cubic-bezier(.4,0,.2,1); }
+        .pill-btn:hover { transform: translateY(-2px) scale(1.04); }
+        .picto-card { transition: all 0.18s cubic-bezier(.4,0,.2,1); }
+        .picto-card:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 8px 24px rgba(180,140,200,0.18); }
+        .picto-card:active { transform: scale(0.97); }
+        .tray-card { transition: all 0.18s cubic-bezier(.4,0,.2,1); }
+        .fade-in { animation: fadeIn 0.38s ease; }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(12px);} to { opacity:1; transform:translateY(0);} }
+        .welcome-fade { animation: welcomeFade 0.7s ease; }
+        @keyframes welcomeFade { from { opacity:0; transform:scale(0.97);} to { opacity:1; transform:scale(1);} }
+        .spinner { border: 3px solid #e9d8f4; border-top-color: #b48ec8; border-radius: 50%; width: 36px; height: 36px; animation: spin 0.7s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f5f0fb; border-radius: 8px; }
+        ::-webkit-scrollbar-thumb { background: #d4b8e8; border-radius: 8px; }
+        .cat-btn.active { box-shadow: 0 4px 16px rgba(192,123,181,0.28); transform: scale(1.06); }
+    </style>
+</head>
+<body class="min-h-screen" style="background: linear-gradient(135deg, #fdf6f0 0%, #f3eaff 50%, #e8f8f0 100%);">
+
+<!-- WELCOME SCREEN -->
+<div id="welcomeScreen" class="welcome-fade fixed inset-0 flex flex-col items-center justify-center z-50" style="background: linear-gradient(135deg, #fdf0ea 0%, #f5eaff 55%, #e6f8f2 100%);">
+    <div class="flex flex-col items-center gap-8">
+        <div class="text-8xl mb-2">🌸</div>
+        <h1 class="text-7xl font-black tracking-tight" style="color:#c07bb5; text-shadow: 0 4px 24px rgba(192,123,181,0.18); letter-spacing:-2px;">Zuzanna</h1>
+        <p class="text-xl font-semibold" style="color:#b0a0c0;">Twoja przestrzeń słów</p>
+        <button id="enterBtn" onclick="enterApp()" class="mt-6 px-12 py-4 rounded-full text-xl font-bold shadow-lg transition-all duration-200 hover:scale-105 hover:shadow-xl active:scale-95" style="background: linear-gradient(135deg, #e8b4d8 0%, #c8a0e8 100%); color: white; box-shadow: 0 6px 24px rgba(192,123,181,0.32);">
+            Wejdź ✨
+        </button>
+    </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" class="hidden min-h-screen flex flex-col" style="max-width:900px; margin:0 auto;">
+
+    <!-- Header -->
+    <header class="pt-8 pb-4 px-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <span class="text-3xl">🌸</span>
+            <span class="text-2xl font-black" style="color:#c07bb5;">Zuzanna</span>
+        </div>
+        <div class="text-sm font-semibold px-3 py-1 rounded-full" style="background:#f5eaff; color:#a07ab8;">Twoja przestrzeń</div>
+    </header>
+
+    <!-- Category Buttons -->
+    <section class="px-4 pb-4">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <button onclick="selectCategory('czujesz')" data-cat="czujesz"
+                class="cat-btn flex flex-col items-center gap-1 py-4 px-2 rounded-2xl font-bold text-sm transition-all duration-200 hover:scale-105 hover:shadow-md active:scale-95 border-2"
+                style="background:#fff5fb; border-color:#f0c8e0; color:#c07bb5;">
+                <span class="text-2xl">🌸</span>
+                <span class="text-center leading-tight">Jak się czujesz?</span>
+            </button>
+            <button onclick="selectCategory('dzien')" data-cat="dzien"
+                class="cat-btn flex flex-col items-center gap-1 py-4 px-2 rounded-2xl font-bold text-sm transition-all duration-200 hover:scale-105 hover:shadow-md active:scale-95 border-2"
+                style="background:#fffbf0; border-color:#f0e0b0; color:#c0a030;">
+                <span class="text-2xl">☀️</span>
+                <span class="text-center leading-tight">Jak minął Ci dzień?</span>
+            </button>
+            <button onclick="selectCategory('czujesz2')" data-cat="czujesz2"
+                class="cat-btn flex flex-col items-center gap-1 py-4 px-2 rounded-2xl font-bold text-sm transition-all duration-200 hover:scale-105 hover:shadow-md active:scale-95 border-2"
+                style="background:#fffff0; border-color:#e8e0a0; color:#b0b030;">
+                <span class="text-2xl">💛</span>
+                <span class="text-center leading-tight">Co czujesz?</span>
+            </button>
+            <button onclick="selectCategory('wolna')" data-cat="wolna"
+                class="cat-btn flex flex-col items-center gap-1 py-4 px-2 rounded-2xl font-bold text-sm transition-all duration-200 hover:scale-105 hover:shadow-md active:scale-95 border-2"
+                style="background:#f0fff8; border-color:#b0e8d0; color:#40a880;">
+                <span class="text-2xl">🌿</span>
+                <span class="text-center leading-tight">Wolna myśl</span>
+            </button>
+            <button onclick="selectCategory('szukaj')" data-cat="szukaj"
+                class="cat-btn flex flex-col items-center gap-1 py-4 px-2 rounded-2xl font-bold text-sm transition-all duration-200 hover:scale-105 hover:shadow-md active:scale-95 border-2"
+                style="background:#f0f4ff; border-color:#b0c8f0; color:#4070c0;">
+                <span class="text-2xl">🔍</span>
+                <span class="text-center leading-tight">Szukaj</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Free Search Input (shown only for 'szukaj' category) -->
+    <section id="searchSection" class="px-4 pb-4 hidden fade-in">
+        <div class="flex gap-2">
+            <input id="searchInput" type="text" placeholder="Wpisz słowo po angielsku…"
+                class="flex-1 px-4 py-2 rounded-2xl border-2 font-semibold text-sm outline-none transition-all"
+                style="border-color:#d0b8e8; background:#fff; color:#705090;"
+                onkeydown="if(event.key==='Enter') runFreeSearch()" />
+            <button onclick="runFreeSearch()"
+                class="px-5 py-2 rounded-2xl font-bold text-sm text-white transition-all duration-200 hover:scale-105 active:scale-95"
+                style="background: linear-gradient(135deg, #c8a0e8, #80c8b0);">
+                Szukaj
+            </button>
+        </div>
+    </section>
+
+    <!-- Pictogram Grid -->
+    <section class="flex-1 px-4 pb-4">
+        <div id="pictoGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 min-h-[120px]">
+            <div id="emptyState" class="col-span-5 flex flex-col items-center justify-center py-16 text-center">
+                <span class="text-5xl mb-3">👆</span>
+                <p class="font-semibold text-lg" style="color:#b0a0c0;">Wybierz kategorię, aby zacząć</p>
+            </div>
+        </div>
+        <div id="loadingState" class="hidden flex justify-center py-10">
+            <div class="spinner"></div>
+        </div>
+        <div id="errorState" class="hidden text-center py-8">
+            <span class="text-4xl mb-2 block">😔</span>
+            <p class="font-semibold" id="errorMsg" style="color:#c09090;">Nie znaleziono piktogramów</p>
+        </div>
+        <div id="corsErrorState" class="hidden text-center py-8 px-4 fade-in">
+            <span class="text-4xl mb-2 block">🌐</span>
+            <p class="font-bold text-base mb-1" style="color:#c07050;">Caricamento non disponibile in locale</p>
+            <p class="font-semibold text-sm" style="color:#a08070;">
+                Carica l'app su
+                <a href="https://pages.github.com" target="_blank" rel="noopener" class="underline hover:opacity-70" style="color:#c07bb5;">GitHub Pages</a>
+                per usare la ricerca dinamica.
+            </p>
+        </div>
+    </section>
+
+    <!-- Selection Tray -->
+    <div id="tray" class="sticky bottom-0 px-4 py-3 border-t-2 z-10" style="background:rgba(253,246,250,0.97); border-color:#f0d0e8; backdrop-filter:blur(8px);">
+        <div class="flex items-center gap-2 mb-2">
+            <span class="text-sm font-bold" style="color:#c07bb5;">Mój wybór</span>
+            <span id="trayCount" class="text-xs px-2 py-0.5 rounded-full font-bold" style="background:#f0d0e8; color:#c07bb5;">0</span>
+            <button onclick="clearTray()" class="ml-auto text-xs px-3 py-1 rounded-full font-semibold transition-all hover:scale-105" style="background:#fee8f8; color:#c07bb5;">Wyczyść</button>
+            <button id="generateBtn" onclick="generateImage()" class="text-sm px-4 py-1.5 rounded-full font-bold text-white transition-all duration-200 hover:scale-105 hover:shadow-md active:scale-95 disabled:opacity-40"
+                style="background: linear-gradient(135deg, #c8a0e8, #80c8b0);">
+                🖼 Generuj obraz
+            </button>
+        </div>
+        <div id="trayCards" class="flex gap-2 overflow-x-auto pb-1 min-h-[68px] items-center">
+            <p id="trayEmpty" class="text-sm font-semibold" style="color:#d0b8d8;">Nie wybrano żadnego piktogramu…</p>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center py-3 text-xs px-4" style="color:#c0b0d0;">
+        Piktogramy © <a href="https://arasaac.org" target="_blank" rel="noopener" class="underline hover:opacity-70">ARASAAC – Rząd Aragonii</a> (CC BY-NC-SA 4.0)
+    </footer>
+</div>
+
+<!-- Hidden canvas for generation -->
+<canvas id="exportCanvas" class="hidden"></canvas>
+
+<!-- Preview Modal -->
+<div id="previewModal" class="hidden fixed inset-0 z-50 flex items-center justify-center" style="background: rgba(40,20,60,0.72); backdrop-filter: blur(4px);">
+    <div class="relative flex flex-col items-center gap-4 p-6 rounded-3xl shadow-2xl fade-in" style="background: linear-gradient(135deg, #fdf0ea 0%, #f5eaff 55%, #e6f8f2 100%); max-width: 95vw; max-height: 90vh;">
+        <!-- Close button -->
+        <button onclick="closePreviewModal()" class="absolute -top-3 -right-3 w-9 h-9 rounded-full flex items-center justify-center text-base font-bold shadow-md transition-all hover:scale-110 active:scale-95 z-10" style="background:#f0c0e0; color:#c07090;">✕</button>
+        <!-- Title -->
+        <h2 class="text-lg font-black" style="color:#c07bb5;">Podgląd obrazu 🌸</h2>
+        <!-- Preview image -->
+        <div class="overflow-auto rounded-2xl shadow-inner" style="max-width:80vw; max-height:55vh; background:#fff;">
+            <img id="previewImg" src="" alt="Podgląd" class="rounded-2xl" style="max-width:100%; display:block;" />
+        </div>
+        <!-- Download button -->
+        <button onclick="downloadFromModal()" class="px-8 py-2.5 rounded-full font-bold text-white text-base transition-all duration-200 hover:scale-105 hover:shadow-md active:scale-95" style="background: linear-gradient(135deg, #c8a0e8, #80c8b0);">
+            Pobierz 💾
+        </button>
+    </div>
+</div>
+
+<script>
+// ─── Constants ───────────────────────────────────────────────────────────────
+
+const ARASAAC_API_EN_SEARCH = 'https://api.arasaac.org/v1/pictograms/en/search/';
+const ARASAAC_API_PL_INFO   = 'https://api.arasaac.org/v1/pictograms/pl/';
+const ARASAAC_IMG = 'https://static.arasaac.org/pictograms/';
+
+// Cache: id → Polish label string
+const plLabelCache = {};
+
+function pictoUrl(id) {
+    return `${ARASAAC_IMG}${id}/${id}_500.png`;
+}
+
+// Fetch Polish label for a single pictogram id.
+// Returns the Polish keyword string, or null on failure.
+async function fetchPlLabel(id) {
+    if (plLabelCache[id] !== undefined) return plLabelCache[id];
+    try {
+        const res = await fetch(`${ARASAAC_API_PL_INFO}${id}`);
+        if (!res.ok) { plLabelCache[id] = null; return null; }
+        const data = await res.json();
+        const label = (data.keywords && data.keywords[0] && data.keywords[0].keyword)
+            ? data.keywords[0].keyword
+            : null;
+        plLabelCache[id] = label;
+        return label;
+    } catch (e) {
+        plLabelCache[id] = null;
+        return null;
+    }
+}
+ 
+
+// ─── Category Definitions ────────────────────────────────────────────────────
+// Each entry: { keyword_en: 'english', label_pl: 'polski' }
+
+const CATEGORIES = {
+    czujesz: {
+        label: 'Jak się czujesz?',
+        emoji: '🌸',
+        items: [
+            { keyword: 'happy',     label: 'szczęśliwy' },
+            { keyword: 'sad',       label: 'smutny' },
+            { keyword: 'tired',     label: 'zmęczony' },
+            { keyword: 'sick',      label: 'chory' },
+            { keyword: 'calm',      label: 'spokojny' },
+            { keyword: 'angry',     label: 'zły' },
+            { keyword: 'scared',    label: 'przestraszony' },
+            { keyword: 'surprised', label: 'zaskoczony' },
+            { keyword: 'anxious',   label: 'niespokojny' },
+            { keyword: 'bored',     label: 'znudzony' }
+        ]
+    },
+    dzien: {
+        label: 'Jak minął Ci dzień?',
+        emoji: '☀️',
+        items: [
+            { keyword: 'good',        label: 'dobry' },
+            { keyword: 'bad',         label: 'zły' },
+            { keyword: 'boring',      label: 'nudny' },
+            { keyword: 'fun',         label: 'zabawny' },
+            { keyword: 'busy',        label: 'pracowity' },
+            { keyword: 'relax',       label: 'relaks' },
+            { keyword: 'difficult',   label: 'trudny' },
+            { keyword: 'interesting', label: 'interesujący' },
+            { keyword: 'work',        label: 'praca' },
+            { keyword: 'school',      label: 'szkoła' }
+        ]
+    },
+    czujesz2: {
+        label: 'Co czujesz?',
+        emoji: '💛',
+        items: [
+            { keyword: 'love',    label: 'miłość' },
+            { keyword: 'fear',    label: 'strach' },
+            { keyword: 'joy',     label: 'radość' },
+            { keyword: 'sadness', label: 'smutek' },
+            { keyword: 'anger',   label: 'złość' },
+            { keyword: 'disgust', label: 'wstręt' },
+            { keyword: 'shame',   label: 'wstyd' },
+            { keyword: 'lonely',  label: 'samotność' },
+            { keyword: 'pain',    label: 'ból' },
+            { keyword: 'hope',    label: 'nadzieja' }
+        ]
+    },
+    wolna: {
+        label: 'Wolna myśl',
+        emoji: '🌿',
+        items: [
+            { keyword: 'eat',     label: 'jeść' },
+            { keyword: 'drink',   label: 'pić' },
+            { keyword: 'sleep',   label: 'spać' },
+            { keyword: 'walk',    label: 'chodzić' },
+            { keyword: 'talk',    label: 'rozmawiać' },
+            { keyword: 'music',   label: 'muzyka' },
+            { keyword: 'home',    label: 'dom' },
+            { keyword: 'family',  label: 'rodzina' },
+            { keyword: 'friend',  label: 'przyjaciel' },
+            { keyword: 'help',    label: 'pomoc' },
+            { keyword: 'yes',     label: 'tak' },
+            { keyword: 'no',      label: 'nie' },
+            { keyword: 'water',   label: 'woda' },
+            { keyword: 'outside', label: 'na zewnątrz' }
+        ]
+    },
+ 
+    szukaj: {
+        label: 'Szukaj',
+        emoji: '🔍',
+        items: [] // populated dynamically
+    }
+};
+
+// ─── State ───────────────────────────────────────────────────────────────────
+
+let selectedCategory = null;
+let selectedPictograms = [];
+
+// ─── Boot ────────────────────────────────────────────────────────────────────
+
+window.addEventListener('DOMContentLoaded', function () {
+    renderTray();
+});
+
+// ─── Welcome ─────────────────────────────────────────────────────────────────
+
+window.enterApp = function () {
+    const ws = document.getElementById('welcomeScreen');
+    ws.style.opacity = '0';
+    ws.style.transform = 'scale(1.04)';
+    ws.style.transition = 'all 0.5s ease';
+    setTimeout(() => {
+        ws.classList.add('hidden');
+        const app = document.getElementById('mainApp');
+        app.classList.remove('hidden');
+        app.style.opacity = '0';
+        app.style.transition = 'opacity 0.5s ease';
+        requestAnimationFrame(() => { app.style.opacity = '1'; });
+    }, 450);
+};
+
+// ─── Category Selection ───────────────────────────────────────────────────────
+
+window.selectCategory = function (cat) {
+    selectedCategory = cat;
+
+    // Highlight active cat button
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.classList.remove('active');
+        btn.style.boxShadow = '';
+        btn.style.transform = '';
+    });
+    const activeBtn = document.querySelector(`[data-cat="${cat}"]`);
+    if (activeBtn) activeBtn.classList.add('active');
+
+    // Show / hide free search input
+    const searchSection = document.getElementById('searchSection');
+    if (cat === 'szukaj') {
+        searchSection.classList.remove('hidden');
+        document.getElementById('searchInput').focus();
+        showGrid([]);      // clear grid until user searches
+        showLoading(false);
+        showError(false);
+        setEmptyState(false);
+    } else {
+        searchSection.classList.add('hidden');
+        loadCategoryPictos(cat);
+    }
+};
+
+// ─── API Helpers ──────────────────────────────────────────────────────────────
+
+// Search in English — returns ALL results (no artificial limit).
+async function fetchEnPictos(keyword) {
+    const url = `${ARASAAC_API_EN_SEARCH}${encodeURIComponent(keyword)}`;
+    try {
+        const res = await fetch(url);
+        if (!res.ok) return [];
+        const data = await res.json();
+        if (!Array.isArray(data)) return [];
+        return data;
+    } catch (e) {
+        if (e instanceof TypeError) throw e; // re-throw network/CORS errors
+        return [];
+    }
+}
+ 
+
+// ─── Load Category ────────────────────────────────────────────────────────────
+
+window.loadCategoryPictos = async function (cat) {
+    const catData = CATEGORIES[cat];
+    if (!catData || !catData.items.length) return;
+
+    showGrid([]);
+    showLoading(true);
+    showError(false);
+    setEmptyState(false);
+
+    // For each keyword:
+    //   1. Search /en/search/{keyword} → array of results (all of them)
+    //   2. For EVERY result fetch /pl/{id} to get the Polish label
+    //   3. Display label = keywords[0].keyword from Polish response, fallback to English keyword
+    let results;
+    try {
+        results = await Promise.all(
+            catData.items.map(async (item) => {
+                const enItems = await fetchEnPictos(item.keyword);
+                if (!enItems.length) return [];
+                // For each result in this keyword's search, resolve Polish label in parallel
+                const pictos = await Promise.all(enItems.map(async (enItem) => {
+                    const id = enItem._id;
+                    const plLabel = await fetchPlLabel(id);
+                    // English fallback from the search result itself
+                    const enFallback = (enItem.keywords && enItem.keywords[0] && enItem.keywords[0].keyword)
+                        ? enItem.keywords[0].keyword
+                        : item.keyword;
+                    return {
+                        id,
+                        label: plLabel || enFallback,
+                        imgUrl: pictoUrl(id)
+                    };
+                }));
+                return pictos;
+            })
+        );
+    } catch (e) {
+        showLoading(false);
+        showError(true, true);
+        return;
+    }
+
+    showLoading(false);
+
+    // Flatten all per-keyword arrays, remove nulls/undefineds
+    const pictos = results.flat().filter(Boolean);
+    if (pictos.length === 0) {
+        showError(true);
+        return;
+    }
+    showGrid(pictos);
+};
+ 
+
+// ─── Free Search ──────────────────────────────────────────────────────────────
+
+window.runFreeSearch = async function () {
+    const input = document.getElementById('searchInput');
+    const keyword = input.value.trim();
+    if (!keyword) return;
+
+    showGrid([]);
+    showLoading(true);
+    showError(false);
+    setEmptyState(false);
+
+    // Search in English — all results, no artificial limit
+    let raw;
+    try {
+        raw = await fetchEnPictos(keyword);
+    } catch (e) {
+        showLoading(false);
+        showError(true, true);
+        return;
+    }
+
+    showLoading(false);
+
+    if (raw.length === 0) {
+        showError(true);
+        return;
+    }
+
+    // For each result, fetch Polish label via /pl/{id} in parallel (uses cache)
+    const pictos = await Promise.all(raw.map(async (item) => {
+        const id = item._id;
+        const plLabel = await fetchPlLabel(id);
+        // English fallback: use the first English keyword from the search result
+        const enFallback = (item.keywords && item.keywords[0] && item.keywords[0].keyword)
+            ? item.keywords[0].keyword
+            : keyword;
+        return {
+            id,
+            label: plLabel || enFallback,
+            imgUrl: pictoUrl(id)
+        };
+    }));
+
+    showGrid(pictos);
+};
+ 
+
+// ─── Grid Rendering ───────────────────────────────────────────────────────────
+
+function showGrid(pictos) {
+    const grid = document.getElementById('pictoGrid');
+    grid.innerHTML = '';
+
+    if (pictos.length === 0) return;
+
+    pictos.forEach((picto, idx) => {
+        const card = document.createElement('div');
+        card.className = 'picto-card flex flex-col items-center gap-1 p-2 rounded-2xl cursor-pointer border-2 border-transparent fade-in';
+        card.style.cssText = 'background:#fff; box-shadow:0 2px 10px rgba(180,140,200,0.10);';
+        card.style.animationDelay = `${idx * 0.04}s`;
+
+        const img = document.createElement('img');
+        img.src = picto.imgUrl;
+        img.alt = picto.label;
+        img.className = 'w-16 h-16 object-contain rounded-xl';
+        img.onerror = () => { card.style.display = 'none'; };
+
+        const lbl = document.createElement('span');
+        lbl.className = 'text-xs font-semibold text-center leading-tight';
+        lbl.style.color = '#a080b8';
+        lbl.textContent = picto.label;
+
+        card.appendChild(img);
+        card.appendChild(lbl);
+
+        card.addEventListener('click', (e) => {
+            addToTray({ id: picto.id, label: picto.label, imgUrl: picto.imgUrl }, card);
+        });
+
+        grid.appendChild(card);
+    });
+}
+
+function showLoading(show) {
+    document.getElementById('loadingState').classList.toggle('hidden', !show);
+}
+
+function showError(show, isCors = false) {
+    document.getElementById('errorState').classList.toggle('hidden', isCors || !show);
+    document.getElementById('corsErrorState').classList.toggle('hidden', !isCors);
+}
+
+function setEmptyState(show) {
+    let el = document.getElementById('emptyState');
+    if (!el) return;
+    el.style.display = show ? '' : 'none';
+}
+
+// ─── Tray ─────────────────────────────────────────────────────────────────────
+
+window.addToTray = function (picto, card) {
+    if (selectedPictograms.find(p => p.id === picto.id)) return;
+    selectedPictograms.push(picto);
+    renderTray();
+
+    // Visual feedback on the card
+    if (card) {
+        card.style.borderColor = '#c8a0e8';
+        card.style.background = '#f8f0ff';
+        setTimeout(() => {
+            card.style.borderColor = 'transparent';
+            card.style.background = '#fff';
+        }, 600);
+    }
+};
+
+window.removeFromTray = function (id) {
+    selectedPictograms = selectedPictograms.filter(p => p.id !== id);
+    renderTray();
+};
+
+window.clearTray = function () {
+    selectedPictograms = [];
+    renderTray();
+};
+
+window.renderTray = function () {
+    const container = document.getElementById('trayCards');
+    const count = document.getElementById('trayCount');
+
+    count.textContent = selectedPictograms.length;
+    container.innerHTML = '';
+
+    if (selectedPictograms.length === 0) {
+        const msg = document.createElement('p');
+        msg.className = 'text-sm font-semibold';
+        msg.style.color = '#d0b8d8';
+        msg.textContent = 'Nie wybrano żadnego piktogramu…';
+        container.appendChild(msg);
+        return;
+    }
+
+    selectedPictograms.forEach(picto => {
+        const card = document.createElement('div');
+        card.className = 'tray-card flex-shrink-0 flex flex-col items-center gap-0.5 p-1.5 rounded-xl border-2 relative';
+        card.style.cssText = 'background:#fff; border-color:#e8d0f8; min-width:60px; max-width:70px;';
+
+        const img = document.createElement('img');
+        img.src = picto.imgUrl;
+        img.alt = picto.label;
+        img.className = 'w-10 h-10 object-contain rounded-lg';
+
+        const lbl = document.createElement('span');
+        lbl.className = 'text-xs font-semibold text-center leading-tight';
+        lbl.style.color = '#a080b8';
+        lbl.style.maxWidth = '64px';
+        lbl.style.overflow = 'hidden';
+        lbl.style.textOverflow = 'ellipsis';
+        lbl.style.whiteSpace = 'nowrap';
+        lbl.textContent = picto.label;
+
+        const rmBtn = document.createElement('button');
+        rmBtn.className = 'absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold transition-all hover:scale-110';
+        rmBtn.style.cssText = 'background:#f0c0e0; color:#c07090; line-height:1;';
+        rmBtn.textContent = '✕';
+        rmBtn.onclick = (e) => { e.stopPropagation(); removeFromTray(picto.id); };
+
+        card.appendChild(img);
+        card.appendChild(lbl);
+        card.appendChild(rmBtn);
+        container.appendChild(card);
+    });
+};
+
+// ─── Generate Image ───────────────────────────────────────────────────────────
+
+window.generateImage = async function () {
+    if (selectedPictograms.length === 0) return;
+
+    const btn = document.getElementById('generateBtn');
+    btn.textContent = '⏳ Generowanie…';
+    btn.disabled = true;
+
+    const CARD_W = 160;
+    const CARD_H = 200;
+    const PADDING = 20;
+    const IMG_SIZE = 130;
+
+    const canvas = document.getElementById('exportCanvas');
+    const total = selectedPictograms.length;
+    canvas.width = total * CARD_W + (total + 1) * PADDING;
+    canvas.height = CARD_H + PADDING * 2;
+
+    const ctx = canvas.getContext('2d');
+
+    // Background
+    const bgGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    bgGrad.addColorStop(0, '#fdf0ea');
+    bgGrad.addColorStop(0.5, '#f5eaff');
+    bgGrad.addColorStop(1, '#e6f8f2');
+    ctx.fillStyle = bgGrad;
+    ctx.roundRect(0, 0, canvas.width, canvas.height, 24);
+    ctx.fill();
+
+    // Load all images
+    const loadedImgs = await Promise.all(selectedPictograms.map(picto => new Promise((resolve) => {
+        const img = new window.Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve({ img, label: picto.label });
+        img.onerror = () => resolve({ img: null, label: picto.label });
+        img.src = picto.imgUrl;
+    })));
+
+    loadedImgs.forEach((item, idx) => {
+        const x = PADDING + idx * (CARD_W + PADDING);
+        const y = PADDING;
+
+        // Card background
+        ctx.save();
+        ctx.shadowColor = 'rgba(180,140,200,0.18)';
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(x, y, CARD_W, CARD_H, 16);
+        ctx.fill();
+        ctx.restore();
+
+        // Image
+        if (item.img) {
+            const imgX = x + (CARD_W - IMG_SIZE) / 2;
+            const imgY = y + 10;
+            ctx.drawImage(item.img, imgX, imgY, IMG_SIZE, IMG_SIZE);
+        } else {
+            ctx.fillStyle = '#f0e8f8';
+            ctx.beginPath();
+            ctx.roundRect(x + 15, y + 10, IMG_SIZE, IMG_SIZE, 12);
+            ctx.fill();
+            ctx.fillStyle = '#c0a0d0';
+            ctx.font = 'bold 14px Nunito, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('?', x + CARD_W / 2, y + 80);
+        }
+
+        // Label
+        ctx.fillStyle = '#8060a0';
+        ctx.font = 'bold 13px Nunito, sans-serif';
+        ctx.textAlign = 'center';
+        const maxWidth = CARD_W - 12;
+        let labelText = item.label;
+        if (ctx.measureText(labelText).width > maxWidth) {
+            while (ctx.measureText(labelText + '…').width > maxWidth && labelText.length > 1) {
+                labelText = labelText.slice(0, -1);
+            }
+            labelText += '…';
+        }
+        ctx.fillText(labelText, x + CARD_W / 2, y + IMG_SIZE + 26);
+    });
+
+    // Zuzanna watermark
+    ctx.fillStyle = 'rgba(192,123,181,0.25)';
+    ctx.font = 'bold 13px Nunito, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('🌸 Zuzanna', canvas.width - 12, canvas.height - 8);
+
+    // Show preview modal instead of direct download
+    try {
+        const dataUrl = canvas.toDataURL('image/png');
+        document.getElementById('previewImg').src = dataUrl;
+        document.getElementById('previewModal').classList.remove('hidden');
+    } catch (e) {
+        alert('Nie udało się wygenerować obrazu. Spróbuj odświeżyć stronę.');
+    }
+
+    btn.textContent = '🖼 Generuj obraz';
+    btn.disabled = false;
+};
+
+window.closePreviewModal = function () {
+    document.getElementById('previewModal').classList.add('hidden');
+    document.getElementById('previewImg').src = '';
+};
+
+window.downloadFromModal = function () {
+    const img = document.getElementById('previewImg');
+    if (!img.src) return;
+    const a = document.createElement('a');
+    a.href = img.src;
+    a.download = 'Zuzanna-komunikacja.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+};
+
+// Close modal on overlay click
+document.getElementById('previewModal').addEventListener('click', function (e) {
+    if (e.target === this) closePreviewModal();
+});
+</script>
+</body></html>
